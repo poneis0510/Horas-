@@ -310,21 +310,21 @@
         <div class="space-y-1.5">
           <label class="block text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Preenchimento Rápido de Turno (プリセット)</label>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <button type="button" onclick="applyShiftPreset('DAY', '08:00', '17:00', 60)" class="text-left bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-emerald-500/40 rounded-xl px-3 py-2 text-xs transition cursor-pointer">
+            <button type="button" id="presetDayNormalBtn" onclick="applyPresetFromConfig('DAY', 9, 60)" class="text-left bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-emerald-500/40 rounded-xl px-3 py-2 text-xs transition cursor-pointer">
               <span class="font-bold text-emerald-400 block">☀️ Turno Dia (日勤)</span>
-              <span class="text-zinc-400">08:00 - 17:00 (60m pausa)</span>
+              <span id="presetDayNormalLabel" class="text-zinc-400">08:00 - 17:00 (60m pausa)</span>
             </button>
-            <button type="button" onclick="applyShiftPreset('DAY', '08:00', '19:00', 60)" class="text-left bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-amber-500/40 rounded-xl px-3 py-2 text-xs transition cursor-pointer">
+            <button type="button" id="presetDayExtraBtn" onclick="applyPresetFromConfig('DAY', 11, 60)" class="text-left bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-amber-500/40 rounded-xl px-3 py-2 text-xs transition cursor-pointer">
               <span class="font-bold text-amber-400 block">☀️ Turno Dia c/ Extra (残業)</span>
-              <span class="text-zinc-400">08:00 - 19:00 (60m pausa)</span>
+              <span id="presetDayExtraLabel" class="text-zinc-400">08:00 - 19:00 (60m pausa)</span>
             </button>
-            <button type="button" onclick="applyShiftPreset('NIGHT', '20:30', '05:30', 60)" class="text-left bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-indigo-500/40 rounded-xl px-3 py-2 text-xs transition cursor-pointer">
+            <button type="button" id="presetNightNormalBtn" onclick="applyPresetFromConfig('NIGHT', 9, 60)" class="text-left bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-indigo-500/40 rounded-xl px-3 py-2 text-xs transition cursor-pointer">
               <span class="font-bold text-indigo-400 block">🌙 Turno Noite (夜勤)</span>
-              <span class="text-zinc-400">20:30 - 05:30 (60m pausa)</span>
+              <span id="presetNightNormalLabel" class="text-zinc-400">20:00 - 05:00 (60m pausa)</span>
             </button>
-            <button type="button" onclick="applyShiftPreset('NIGHT', '20:30', '07:30', 60)" class="text-left bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-purple-500/40 rounded-xl px-3 py-2 text-xs transition cursor-pointer">
+            <button type="button" id="presetNightExtraBtn" onclick="applyPresetFromConfig('NIGHT', 11, 60)" class="text-left bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-purple-500/40 rounded-xl px-3 py-2 text-xs transition cursor-pointer">
               <span class="font-bold text-purple-400 block">🌙 Turno Noite c/ Extra (夜勤+残業)</span>
-              <span class="text-zinc-400">20:30 - 07:30 (60m pausa)</span>
+              <span id="presetNightExtraLabel" class="text-zinc-400">20:00 - 07:00 (60m pausa)</span>
             </button>
           </div>
         </div>
@@ -442,6 +442,17 @@
           </div>
         </div>
 
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-zinc-400 mb-1">Entrada Turno Diurno (日勤 出勤)</label>
+            <input type="time" id="cfgDayStartTime" required class="w-full bg-black border border-zinc-800 text-emerald-300 rounded-xl px-3 py-2 text-sm font-bold focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-zinc-400 mb-1">Entrada Turno Noturno (夜勤 出勤)</label>
+            <input type="time" id="cfgNightStartTime" required class="w-full bg-black border border-zinc-800 text-indigo-300 rounded-xl px-3 py-2 text-sm font-bold focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+
         <div>
           <label class="block text-xs font-bold text-zinc-400 mb-1">Fechamento do Mês da Fábrica (締め日 — Shimebi)</label>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -541,6 +552,8 @@
     const DEFAULT_SETTINGS = {
       baseRate: 1300,
       regularHoursPerDay: 8,
+      dayStartTime: '08:00',
+      nightStartTime: '20:00',
       overtimePct: 25,
       nightPct: 25,
       holidayPct: 35,
@@ -550,18 +563,16 @@
     // Estado central da aplicação
     let state = {
       year: 2026,
-      activeTab: 11, // Padrão: Dezembro 2026 (mês atual), 0..11 = meses, 'ANNUAL' = Resumo Anual
+      activeTab: 11,
       settings: { ...DEFAULT_SETTINGS },
       data: {}
     };
 
-    // Formata números como Iene Japonês (¥)
     function formatJPY(val) {
       const num = Number(val || 0);
       return '¥' + Math.round(num).toLocaleString('ja-JP');
     }
 
-    // Formata minutos inteiros em HH:MM
     function formatMinutesToHHMM(totalMinutes) {
       const mins = Math.max(0, Math.round(Number(totalMinutes || 0)));
       const h = Math.floor(mins / 60);
@@ -569,7 +580,40 @@
       return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
     }
 
-    // Exibe notificação flutuante não bloqueante (estilo AMOLED)
+    function addHoursToTimeStr(timeStr, hoursToAdd) {
+      const baseMins = parseTimeToMinutes(timeStr || '08:00');
+      const totalMins = (baseMins + Math.round(Number(hoursToAdd || 0) * 60)) % 1440;
+      return formatMinutesToHHMM((totalMins + 1440) % 1440);
+    }
+
+    function updateShiftPresetLabels() {
+      const dayStart = state.settings.dayStartTime || '08:00';
+      const nightStart = state.settings.nightStartTime || '20:00';
+
+      const dayNormEnd = addHoursToTimeStr(dayStart, 9);
+      const dayExtraEnd = addHoursToTimeStr(dayStart, 11);
+      const nightNormEnd = addHoursToTimeStr(nightStart, 9);
+      const nightExtraEnd = addHoursToTimeStr(nightStart, 11);
+
+      const dNorm = document.getElementById('presetDayNormalLabel');
+      const dExtra = document.getElementById('presetDayExtraLabel');
+      const nNorm = document.getElementById('presetNightNormalLabel');
+      const nExtra = document.getElementById('presetNightExtraLabel');
+
+      if (dNorm) dNorm.textContent = `${dayStart} - ${dayNormEnd} (60m pausa)`;
+      if (dExtra) dExtra.textContent = `${dayStart} - ${dayExtraEnd} (60m pausa)`;
+      if (nNorm) nNorm.textContent = `${nightStart} - ${nightNormEnd} (60m pausa)`;
+      if (nExtra) nExtra.textContent = `${nightStart} - ${nightExtraEnd} (60m pausa)`;
+    }
+
+    function applyPresetFromConfig(type, spanHours, breakMins) {
+      const startTime = type === 'NIGHT'
+        ? (state.settings.nightStartTime || '20:00')
+        : (state.settings.dayStartTime || '08:00');
+      const endTime = addHoursToTimeStr(startTime, spanHours);
+      applyShiftPreset(type, startTime, endTime, breakMins);
+    }
+
     function showToast(msg, type = 'success') {
       try {
         const box = document.getElementById('toastBox');
@@ -590,9 +634,9 @@
       }
     }
 
-    // Popula o seletor de anos de 2025 a 2046 com indicação Reiwa
     function populateYears() {
       const select = document.getElementById('yearSelect');
+      if (!select) return;
       select.innerHTML = '';
       for (let y = 2025; y <= 2046; y++) {
         const opt = document.createElement('option');
@@ -604,7 +648,6 @@
       }
     }
 
-    // Inicializa os dados armazenados localmente
     function initStore() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -634,7 +677,6 @@
       }
     }
 
-    // Persiste no localStorage e sincroniza com arquivo vinculado caso exista
     function persistStore(skipDocSync = false) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
@@ -644,7 +686,7 @@
       } catch (e) {
         showToast('Erro ao salvar no navegador', 'error');
       }
-      if (!skipDocSync && docFileHandle) {
+      if (!skipDocSync && typeof docFileHandle !== 'undefined' && docFileHandle && typeof writeStateToLinkedFile === 'function') {
         writeStateToLinkedFile(false);
       }
     }
@@ -670,6 +712,7 @@
 
     function renderTabs() {
       const nav = document.getElementById('monthTabsNav');
+      if (!nav) return;
       nav.innerHTML = '';
 
       MONTHS.forEach((m) => {
@@ -703,26 +746,25 @@
     function renderActiveView() {
       const monthView = document.getElementById('monthView');
       const annualView = document.getElementById('annualView');
+      if (!monthView || !annualView) return;
 
       if (state.activeTab === 'ANNUAL') {
         monthView.classList.add('hidden');
         annualView.classList.remove('hidden');
-        renderAnnualView();
+        if (typeof renderAnnualView === 'function') renderAnnualView();
       } else {
         annualView.classList.add('hidden');
         monthView.classList.remove('hidden');
-        renderMonthView();
+        if (typeof renderMonthView === 'function') renderMonthView();
       }
     }
 
-    // Converte string "HH:MM" para minutos desde 00:00
     function parseTimeToMinutes(timeStr) {
       if (!timeStr || !timeStr.includes(':')) return 0;
       const [hh, mm] = timeStr.split(':').map((n) => parseInt(n, 10) || 0);
       return hh * 60 + mm;
     }
 
-    // Calcula a interseção entre dois intervalos [aStart, aEnd) e [bStart, bEnd)
     function overlapMinutes(aStart, aEnd, bStart, bEnd) {
       const start = Math.max(aStart, bStart);
       const end = Math.min(aEnd, bEnd);
@@ -737,27 +779,6 @@
       const nightAddMult = Number(cfg.nightPct || 0) / 100;
       const holidayMult = 1 + Number(cfg.holidayPct || 0) / 100;
 
-      // Tratamento especial para Folga Remunerada (有給休暇 / Yukyu): marca horas normais normalmente
-      if (shift.shiftType === 'PAID_LEAVE') {
-        const regularMinutes = regLimitMins;
-        const pay = (regularMinutes / 60) * baseRate;
-        return {
-          crossesMidnight: false,
-          grossMinutes: regularMinutes,
-          breakMinutes: 0,
-          totalMinutes: regularMinutes,
-          leaveMinutes: regularMinutes,
-          regularMinutes,
-          overtimeMinutes: 0,
-          nightMinutes: 0,
-          regularPay: pay,
-          overtimePay: 0,
-          nightPay: 0,
-          totalPay: pay
-        };
-      }
-
-      // Folga (休日): não contabiliza horas de trabalho nem pagamento automático
       if (shift.shiftType === 'HOLIDAY') {
         return {
           crossesMidnight: false,
@@ -774,12 +795,30 @@
         };
       }
 
+      if (shift.shiftType === 'PAID_LEAVE') {
+        const regularMinutes = regLimitMins;
+        const pay = (regularMinutes / 60) * baseRate;
+        return {
+          crossesMidnight: false,
+          grossMinutes: regularMinutes,
+          breakMinutes: 0,
+          totalMinutes: regularMinutes,
+          regularMinutes,
+          overtimeMinutes: 0,
+          nightMinutes: 0,
+          regularPay: pay,
+          overtimePay: 0,
+          nightPay: 0,
+          totalPay: pay
+        };
+      }
+
       const startMin = parseTimeToMinutes(shift.startTime);
       let endMin = parseTimeToMinutes(shift.endTime);
       let crossesMidnight = false;
 
       if (endMin <= startMin) {
-        endMin += 1440; // +24 horas
+        endMin += 1440;
         crossesMidnight = true;
       }
 
@@ -787,13 +826,11 @@
       const breakMinutes = Math.min(grossMinutes, Math.max(0, Number(shift.breakMinutes || 0)));
       const totalMinutes = Math.max(0, grossMinutes - breakMinutes);
 
-      // Faixas noturnas (22:00 - 29:00 [05:00 dia seguinte] e 00:00 - 05:00)
-      const nightBand1 = overlapMinutes(startMin, endMin, 0, 300);      // 00:00 ~ 05:00
-      const nightBand2 = overlapMinutes(startMin, endMin, 1320, 1740);  // 22:00 ~ 05:00 (+1d)
-      const nightBand3 = overlapMinutes(startMin, endMin, 2760, 3180);  // 22:00 (+1d) ~ 05:00 (+2d)
+      const nightBand1 = overlapMinutes(startMin, endMin, 0, 300);
+      const nightBand2 = overlapMinutes(startMin, endMin, 1320, 1740);
+      const nightBand3 = overlapMinutes(startMin, endMin, 2760, 3180);
       const grossNightMinutes = nightBand1 + nightBand2 + nightBand3;
 
-      // Desconta a pausa proporcionalmente ao tempo dentro da faixa noturna
       const nightRatio = grossMinutes > 0 ? grossNightMinutes / grossMinutes : 0;
       const nightMinutes = Math.min(totalMinutes, Math.round(grossNightMinutes - breakMinutes * nightRatio));
 
@@ -801,7 +838,6 @@
       const overtimeMinutes = Math.max(0, totalMinutes - regLimitMins);
       const regularPay = (regularMinutes / 60) * baseRate;
       const overtimePay = (overtimeMinutes / 60) * baseRate * overtimeMult;
-
       const nightPay = (nightMinutes / 60) * baseRate * nightAddMult;
       const totalPay = regularPay + overtimePay + nightPay;
 
@@ -820,14 +856,12 @@
       };
     }
 
-    // Formata "YYYY-MM-DD" para "DD/MM"
     function formatDayMonth(isoDate) {
       if (!isoDate || !isoDate.includes('-')) return '';
       const [, mm, dd] = isoDate.split('-');
       return `${dd}/${mm}`;
     }
 
-    // Converte objeto Date local para "YYYY-MM-DD"
     function toLocalISODate(dateObj) {
       const y = dateObj.getFullYear();
       const m = String(dateObj.getMonth() + 1).padStart(2, '0');
@@ -835,7 +869,6 @@
       return `${y}-${m}-${d}`;
     }
 
-    // Retorna o intervalo de datas [startISO, endISO] de um mês de fechamento (0..11) no ano informado
     function getMonthPeriodRange(monthIdx, year = state.year) {
       const rawCutoff = Number(state.settings.cutoffDay || 1);
       const isCustomCutoff = rawCutoff >= 2 && rawCutoff <= 28;
@@ -863,7 +896,6 @@
       };
     }
 
-    // Descobre a qual mês de fechamento (0..11) e ano de referência pertence uma data "YYYY-MM-DD"
     function resolveBillingMonthForDate(isoDate) {
       const rawCutoff = Number(state.settings.cutoffDay || 1);
       const isCustomCutoff = rawCutoff >= 2 && rawCutoff <= 28;
@@ -875,7 +907,6 @@
       if (isCustomCutoff) {
         const cutoffDay = Math.min(28, Math.max(2, Math.floor(rawCutoff)));
         const startDay = cutoffDay + 1;
-        // Dias a partir de (cutoffDay + 1) pertencem ao fechamento do mês seguinte
         if (rawDay >= startDay) {
           const next = new Date(rawYear, rawMonthIdx + 1, 1);
           return { year: next.getFullYear(), monthIdx: next.getMonth() };
@@ -990,9 +1021,10 @@
         const dayColor = dayIdx === 0 ? 'text-rose-400' : (dayIdx === 6 ? 'text-sky-400' : 'text-zinc-400');
 
         const isPaidLeave = s.shiftType === 'PAID_LEAVE';
-        const startDisp = isPaidLeave ? '—' : escapeHtml(s.startTime);
-        const endDisp = isPaidLeave ? '—' : `${escapeHtml(s.endTime)}${calc.crossesMidnight ? ' <span class="text-[10px] text-indigo-400 font-bold">(+1d)</span>' : ''}`;
-        const breakDisp = isPaidLeave ? '—' : `${Number(s.breakMinutes || 0)}m`;
+        const isHoliday = s.shiftType === 'HOLIDAY';
+        const startDisp = (isPaidLeave || isHoliday) ? '—' : escapeHtml(s.startTime);
+        const endDisp = (isPaidLeave || isHoliday) ? '—' : `${escapeHtml(s.endTime)}${calc.crossesMidnight ? ' <span class="text-[10px] text-indigo-400 font-bold">(+1d)</span>' : ''}`;
+        const breakDisp = (isPaidLeave || isHoliday) ? '—' : `${Number(s.breakMinutes || 0)}m`;
 
         return `
           <tr class="hover:bg-zinc-900/60 transition">
@@ -1067,9 +1099,6 @@
       document.getElementById('annualTotalPay').textContent = formatJPY(totalYearPay);
     }
 
-    // =========================================================
-    // MODAL DE REGISTRO E EDIÇÃO DE PONTO / TURNO
-    // =========================================================
     function getDefaultDateForActiveMonth() {
       const mIdx = typeof state.activeTab === 'number' ? state.activeTab : 11;
       const period = getMonthPeriodRange(mIdx, state.year);
@@ -1097,10 +1126,18 @@
         }
       });
 
-      const isPaidLeave = type === 'PAID_LEAVE';
-      document.getElementById('shiftStartInput').disabled = isPaidLeave;
-      document.getElementById('shiftEndInput').disabled = isPaidLeave;
-      document.getElementById('shiftBreakInput').disabled = isPaidLeave;
+      const isDisabledTime = type === 'PAID_LEAVE' || type === 'HOLIDAY';
+      document.getElementById('shiftStartInput').disabled = isDisabledTime;
+      document.getElementById('shiftEndInput').disabled = isDisabledTime;
+      document.getElementById('shiftBreakInput').disabled = isDisabledTime;
+
+      if (!document.getElementById('editShiftId').value && !isDisabledTime) {
+        if (type === 'DAY' && state.settings.dayStartTime) {
+          document.getElementById('shiftStartInput').value = state.settings.dayStartTime;
+        } else if (type === 'NIGHT' && state.settings.nightStartTime) {
+          document.getElementById('shiftStartInput').value = state.settings.nightStartTime;
+        }
+      }
       updateShiftPreview();
     }
 
@@ -1127,7 +1164,7 @@
       document.getElementById('previewPay').textContent = formatJPY(calc.totalPay);
 
       const crossBadge = document.getElementById('previewCrossMidnightBadge');
-      if (calc.crossesMidnight && shiftType !== 'PAID_LEAVE') {
+      if (calc.crossesMidnight && shiftType !== 'PAID_LEAVE' && shiftType !== 'HOLIDAY') {
         crossBadge.classList.remove('hidden');
       } else {
         crossBadge.classList.add('hidden');
@@ -1138,10 +1175,11 @@
       document.getElementById('editShiftId').value = '';
       document.getElementById('shiftModalTitle').textContent = 'Registrar Turno / Ponto';
       document.getElementById('shiftDateInput').value = getDefaultDateForActiveMonth();
-      document.getElementById('shiftStartInput').value = '08:00';
-      document.getElementById('shiftEndInput').value = '17:00';
+      document.getElementById('shiftStartInput').value = state.settings.dayStartTime || '08:00';
+      document.getElementById('shiftEndInput').value = addHoursToTimeStr(state.settings.dayStartTime || '08:00', 9);
       document.getElementById('shiftBreakInput').value = '60';
       document.getElementById('shiftNoteInput').value = '';
+      updateShiftPresetLabels();
       setShiftType('DAY');
       document.getElementById('shiftModal').classList.remove('hidden');
     }
@@ -1151,9 +1189,8 @@
     }
 
     function editShift(id) {
-      const m = MONTHS[state.activeTab] || MONTHS[0];
-      const summary = getMonthSummary(m.idx, state.year);
-      const item = summary.shifts.find((s) => s.id === id) || getYearShifts(state.year).find((s) => s.id === id);
+      const list = getYearShifts(state.year);
+      const item = list.find((s) => s.id === id);
       if (!item) return;
 
       document.getElementById('editShiftId').value = item.id;
@@ -1182,7 +1219,7 @@
         return;
       }
 
-      if (shiftType !== 'PAID_LEAVE' && (!startTime || !endTime)) {
+      if (shiftType !== 'PAID_LEAVE' && shiftType !== 'HOLIDAY' && (!startTime || !endTime)) {
         showToast('Informe os horários de entrada e saída.', 'error');
         return;
       }
@@ -1192,35 +1229,19 @@
       const list = state.data[shiftYear].shifts;
 
       if (editId) {
-        // Procura no ano selecionado e anos adjacentes (caso fechamento cruze virada de ano)
-        const candidateYears = [shiftYear, state.year - 1, state.year, state.year + 1];
-        let updated = false;
-        for (const yr of candidateYears) {
-          ensureYearExists(yr);
-          const idx = state.data[yr].shifts.findIndex((i) => i.id === editId);
-          if (idx !== -1) {
-            const updatedObj = {
-              ...state.data[yr].shifts[idx],
-              shiftType,
-              date,
-              startTime,
-              endTime,
-              breakMinutes,
-              note
-            };
-            if (yr === shiftYear) {
-              state.data[yr].shifts[idx] = updatedObj;
-            } else {
-              state.data[yr].shifts.splice(idx, 1);
-              list.push(updatedObj);
-            }
-            updated = true;
-            break;
-          }
+        const idx = list.findIndex((i) => i.id === editId);
+        if (idx !== -1) {
+          list[idx] = {
+            ...list[idx],
+            shiftType,
+            date,
+            startTime,
+            endTime,
+            breakMinutes,
+            note
+          };
         }
-        if (updated) {
-          showToast('Registro de ponto atualizado!');
-        }
+        showToast('Registro de ponto atualizado!');
       } else {
         list.push({
           id: 'sh_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
@@ -1256,9 +1277,6 @@
       showToast('Registro removido');
     }
 
-    // =========================================================
-    // MODAL DE CONFIGURAÇÃO DE SALÁRIO E REGRAS
-    // =========================================================
     function toggleCustomCutoffInput() {
       const mode = document.getElementById('cfgCutoffMode').value;
       const wrapper = document.getElementById('cfgCustomCutoffWrapper');
@@ -1283,6 +1301,8 @@
     function openSettingsModal() {
       document.getElementById('cfgBaseRate').value = state.settings.baseRate;
       document.getElementById('cfgRegularHours').value = state.settings.regularHoursPerDay;
+      document.getElementById('cfgDayStartTime').value = state.settings.dayStartTime || '08:00';
+      document.getElementById('cfgNightStartTime').value = state.settings.nightStartTime || '20:30';
 
       const rawCutoff = Number(state.settings.cutoffDay || 1);
       const isCustomCutoff = rawCutoff >= 2 && rawCutoff <= 28;
@@ -1304,6 +1324,8 @@
       e.preventDefault();
       const baseRate = Math.max(1, Number(document.getElementById('cfgBaseRate').value || 1300));
       const regularHoursPerDay = Math.max(1, Math.min(24, Number(document.getElementById('cfgRegularHours').value || 8)));
+      const dayStartTime = document.getElementById('cfgDayStartTime').value || '08:00';
+      const nightStartTime = document.getElementById('cfgNightStartTime').value || '20:30';
       const cutoffMode = document.getElementById('cfgCutoffMode').value;
       const customDayRaw = parseInt(document.getElementById('cfgCutoffDay').value || '20', 10);
       const cutoffDay = cutoffMode === 'CUSTOM'
@@ -1316,6 +1338,8 @@
       state.settings = {
         baseRate,
         regularHoursPerDay,
+        dayStartTime,
+        nightStartTime,
         cutoffDay,
         overtimePct,
         nightPct,
@@ -1324,6 +1348,7 @@
 
       persistStore();
       closeSettingsModal();
+      updateShiftPresetLabels();
       renderAll();
       showToast(
         cutoffDay > 1
@@ -1340,7 +1365,6 @@
         .replace(/"/g, '&quot;');
     }
 
-    // Configuração leve de PWA com ícone 勤務 em canvas
     (function setupPWA() {
       try {
         const iconCanvas = document.createElement('canvas');
@@ -1388,9 +1412,6 @@
       }
     })();
 
-    // =========================================================
-    // FILE SYSTEM ACCESS API (DOCUMENTOS) & BACKUP JSON
-    // =========================================================
     const HANDLE_DB_NAME = 'kojinflow_hours_handles_v1';
     const HANDLE_STORE = 'handles';
     const DOC_HANDLE_KEY = 'documents_hours_json_file';
@@ -1649,7 +1670,6 @@
       }
     }
 
-    // Constrói um documento PDF válido em bytes com tabela de referência cruzada (xref)
     function generateSimplePDFBytes(lines) {
       const encoder = new TextEncoder();
       const escapePdfText = (str) => {
@@ -1726,7 +1746,6 @@
       return num.toLocaleString('ja-JP');
     }
 
-    // Gera e salva o Relatório Anual de Horas em PDF iniciando na pasta Documentos
     async function saveAnnualPDF() {
       let totalDays = 0;
       let totalRegMins = 0;
@@ -1901,7 +1920,6 @@
       }
     }
 
-    // Inicialização completa da aplicação após carregamento do DOM
     window.addEventListener('DOMContentLoaded', () => {
       populateYears();
       initStore();
