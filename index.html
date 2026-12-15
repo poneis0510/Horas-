@@ -89,53 +89,12 @@
     <!-- ========================================================= -->
     <section id="monthView" class="space-y-5">
 
-      <!-- Barra de vinculação com pasta Documentos e backup JSON -->
-      <div class="bg-zinc-950 rounded-2xl border border-zinc-800/90 p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-        <div>
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="text-sm">📁</span>
-            <h3 class="font-bold text-zinc-100 text-sm">Arquivo na Pasta Documentos & Backup JSON</h3>
-            <span id="docFileStatusBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-zinc-900 text-zinc-300 border border-zinc-800">Cache local ativo</span>
-          </div>
-          <p id="docFilePathHint" class="text-xs text-zinc-400 mt-0.5 pl-6">Vincule um arquivo em Documentos (ex: KojinFlow_Horas.json) ou exporte/importe backup JSON.</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="pickOrCreateDocumentsFile()" class="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/40 font-bold text-xs px-3 py-2 rounded-xl transition cursor-pointer">
-            📁 Vincular / Salvar em Documentos
-          </button>
-          <button type="button" onclick="openDocumentsFile()" class="bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-bold text-xs px-3 py-2 rounded-xl border border-zinc-800 transition cursor-pointer">
-            📂 Abrir Arquivo
-          </button>
-          <button type="button" onclick="exportBackupJSON()" class="bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 font-bold text-xs px-3 py-2 rounded-xl border border-indigo-500/35 transition cursor-pointer">
-            ⬇️ Exportar JSON
-          </button>
-          <button type="button" onclick="triggerImportJSON()" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 font-bold text-xs px-3 py-2 rounded-xl border border-amber-500/35 transition cursor-pointer">
-            ⬆️ Importar JSON
-          </button>
-          <input type="file" id="jsonBackupFileInput" accept=".json,application/json" onchange="handleImportJSONFile(event)" class="hidden" />
-        </div>
-      </div>
-
-      <!-- Banner do mês selecionado com botões rápidos -->
-      <div class="bg-zinc-950 rounded-2xl border border-zinc-800/90 p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <div class="flex flex-wrap items-center gap-2">
-            <span id="currentMonthTitle" class="text-xl sm:text-2xl font-extrabold text-white">Dezembro 2026</span>
-            <span id="currentMonthKanji" class="text-xs font-bold bg-zinc-900 text-emerald-400 border border-zinc-800 px-2.5 py-1 rounded-full">12月分</span>
-            <span id="currentPeriodBadge" class="text-[11px] font-bold bg-indigo-500/15 text-indigo-300 border border-indigo-500/35 px-2.5 py-1 rounded-full">Período: 01/12 a 31/12</span>
-            <span id="activeRatesBadge" class="text-[11px] font-semibold bg-zinc-900 text-zinc-300 border border-zinc-800 px-2.5 py-1 rounded-full">Base: ¥1,300/h • Jornada: 8h</span>
-          </div>
-          <p class="text-xs sm:text-sm text-zinc-400 mt-1">Registre entrada (出勤), saída (退勤) e pausa (休憩). Horas extras (残業) e adicional noturno (深夜) são calculados automaticamente.</p>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2.5">
-          <button type="button" onclick="openShiftModal()" class="bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow transition flex items-center gap-1.5 cursor-pointer">
-            <span>+ Registrar Turno / Ponto</span>
-          </button>
-          <button type="button" onclick="openSettingsModal()" class="bg-zinc-900 hover:bg-zinc-800 text-amber-300 border border-zinc-700 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition flex items-center gap-1.5 cursor-pointer">
-            <span>⚙️ Configurar Salário / Regras</span>
-          </button>
-        </div>
+      <!-- Cabeçalho compacto do mês e período de fechamento -->
+      <div class="flex flex-wrap items-center gap-2 px-1">
+        <span id="currentMonthTitle" class="text-lg sm:text-xl font-extrabold text-white">Dezembro 2026</span>
+        <span id="currentMonthKanji" class="text-xs font-bold bg-zinc-950 text-emerald-400 border border-zinc-800 px-2.5 py-0.5 rounded-full">12月分</span>
+        <span id="currentPeriodBadge" class="text-[11px] font-bold bg-indigo-500/15 text-indigo-300 border border-indigo-500/35 px-2.5 py-0.5 rounded-full">Período: 01/12 a 31/12</span>
+        <span id="activeRatesBadge" class="text-[11px] font-semibold bg-zinc-950 text-zinc-400 border border-zinc-800 px-2.5 py-0.5 rounded-full">Base: ¥1,300/h • Jornada: 8h</span>
       </div>
 
       <!-- 4 cartões de resumo de horas e estimativa financeira do mês -->
@@ -214,29 +173,6 @@
     <!-- VISÃO 2: RESUMO ANUAL DE HORAS E GANHOS                   -->
     <!-- ========================================================= -->
     <section id="annualView" class="hidden space-y-5">
-      <div class="bg-zinc-950 text-white rounded-2xl border border-zinc-800 p-5 sm:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Consolidado Anual de Jornada & Rendimentos</span>
-          <h2 id="annualTitle" class="text-xl sm:text-2xl font-extrabold mt-1 text-white">Resumo Anual 2026 (年間勤務集計)</h2>
-          <p class="text-xs sm:text-sm text-zinc-400 mt-1">Soma automática de dias trabalhados, horas normais, zangyo, shinya e estimativa bruta de Janeiro a Dezembro.</p>
-        </div>
-
-        <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="pickOrCreateDocumentsFile()" class="bg-zinc-900 hover:bg-zinc-800 text-emerald-400 border border-zinc-700 font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl transition cursor-pointer">
-            📁 Salvar em Documentos
-          </button>
-          <button type="button" onclick="exportBackupJSON()" class="bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl transition cursor-pointer shadow">
-            ⬇️ Exportar JSON
-          </button>
-          <button type="button" onclick="triggerImportJSON()" class="bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl transition cursor-pointer shadow">
-            ⬆️ Importar JSON
-          </button>
-          <button type="button" onclick="saveAnnualPDF()" class="bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition cursor-pointer shadow">
-            📄 Salvar Relatório PDF
-          </button>
-        </div>
-      </div>
-
       <!-- 5 Cards consolidados do ano -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <div class="bg-zinc-950 rounded-2xl border border-zinc-800/90 p-4">
@@ -263,9 +199,6 @@
 
       <!-- Tabela consolidada mês a mês -->
       <div class="bg-zinc-950 rounded-2xl border border-zinc-800/90 overflow-hidden">
-        <div class="px-5 py-3.5 border-b border-zinc-900">
-          <h3 class="font-bold text-zinc-100 text-sm sm:text-base">Consolidado Mês a Mês (1月 〜 12月)</h3>
-        </div>
         <div class="overflow-x-auto table-scroll">
           <table class="w-full text-left border-collapse text-xs sm:text-sm whitespace-nowrap">
             <thead>
@@ -284,6 +217,41 @@
               <!-- Preenchido dinamicamente via JavaScript -->
             </tbody>
           </table>
+        </div>
+      </div>
+
+      <!-- Card único no final do Resumo Anual: Configurações, Pasta Documentos, Backup JSON & PDF -->
+      <div class="bg-zinc-950 rounded-2xl border border-zinc-800/90 p-4 sm:p-5">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-sm">📁</span>
+              <h3 class="font-bold text-zinc-100 text-sm">Configurações, Pasta Documentos & Backup JSON</h3>
+              <span id="docFileStatusBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-zinc-900 text-zinc-300 border border-zinc-800">Cache local ativo</span>
+            </div>
+            <p id="docFilePathHint" class="text-xs text-zinc-400 mt-0.5 pl-6">Ajuste o valor/hora e fechamento, vincule um arquivo em Documentos, exporte/importe JSON ou salve o PDF anual.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="openSettingsModal()" class="bg-zinc-900 hover:bg-zinc-800 text-amber-300 border border-zinc-700 font-bold text-xs px-3 py-2 rounded-xl transition flex items-center gap-1.5 cursor-pointer">
+              <span>⚙️ Configurar Salário / Regras</span>
+            </button>
+            <button type="button" onclick="pickOrCreateDocumentsFile()" class="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/40 font-bold text-xs px-3 py-2 rounded-xl transition cursor-pointer">
+              📁 Vincular / Salvar em Documentos
+            </button>
+            <button type="button" onclick="openDocumentsFile()" class="bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-bold text-xs px-3 py-2 rounded-xl border border-zinc-800 transition cursor-pointer">
+              📂 Abrir Arquivo
+            </button>
+            <button type="button" onclick="exportBackupJSON()" class="bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 font-bold text-xs px-3 py-2 rounded-xl border border-indigo-500/35 transition cursor-pointer">
+              ⬇️ Exportar JSON
+            </button>
+            <button type="button" onclick="triggerImportJSON()" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 font-bold text-xs px-3 py-2 rounded-xl border border-amber-500/35 transition cursor-pointer">
+              ⬆️ Importar JSON
+            </button>
+            <button type="button" onclick="saveAnnualPDF()" class="bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs px-3 py-2 rounded-xl transition cursor-pointer shadow">
+              📄 Salvar Relatório PDF
+            </button>
+            <input type="file" id="jsonBackupFileInput" accept=".json,application/json" onchange="handleImportJSONFile(event)" class="hidden" />
+          </div>
         </div>
       </div>
     </section>
@@ -310,21 +278,21 @@
         <div class="space-y-1.5">
           <label class="block text-[11px] font-bold text-zinc-400 uppercase tracking-wider">Preenchimento Rápido de Turno (プリセット)</label>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <button type="button" id="presetDayNormalBtn" onclick="applyPresetFromConfig('DAY', 9, 60)" class="text-left bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-emerald-500/40 rounded-xl px-3 py-2 text-xs transition cursor-pointer">
+            <button type="button" onclick="applyShiftPreset('DAY', '08:00', '17:00', 60)" class="text-left bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-emerald-500/40 rounded-xl px-3 py-2 text-xs transition cursor-pointer">
               <span class="font-bold text-emerald-400 block">☀️ Turno Dia (日勤)</span>
-              <span id="presetDayNormalLabel" class="text-zinc-400">08:00 - 17:00 (60m pausa)</span>
+              <span class="text-zinc-400">08:00 - 17:00 (60m pausa)</span>
             </button>
-            <button type="button" id="presetDayExtraBtn" onclick="applyPresetFromConfig('DAY', 11, 60)" class="text-left bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-amber-500/40 rounded-xl px-3 py-2 text-xs transition cursor-pointer">
+            <button type="button" onclick="applyShiftPreset('DAY', '08:00', '19:00', 60)" class="text-left bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-amber-500/40 rounded-xl px-3 py-2 text-xs transition cursor-pointer">
               <span class="font-bold text-amber-400 block">☀️ Turno Dia c/ Extra (残業)</span>
-              <span id="presetDayExtraLabel" class="text-zinc-400">08:00 - 19:00 (60m pausa)</span>
+              <span class="text-zinc-400">08:00 - 19:00 (60m pausa)</span>
             </button>
-            <button type="button" id="presetNightNormalBtn" onclick="applyPresetFromConfig('NIGHT', 9, 60)" class="text-left bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-indigo-500/40 rounded-xl px-3 py-2 text-xs transition cursor-pointer">
+            <button type="button" onclick="applyShiftPreset('NIGHT', '20:30', '05:30', 60)" class="text-left bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-indigo-500/40 rounded-xl px-3 py-2 text-xs transition cursor-pointer">
               <span class="font-bold text-indigo-400 block">🌙 Turno Noite (夜勤)</span>
-              <span id="presetNightNormalLabel" class="text-zinc-400">20:00 - 05:00 (60m pausa)</span>
+              <span class="text-zinc-400">20:30 - 05:30 (60m pausa)</span>
             </button>
-            <button type="button" id="presetNightExtraBtn" onclick="applyPresetFromConfig('NIGHT', 11, 60)" class="text-left bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-purple-500/40 rounded-xl px-3 py-2 text-xs transition cursor-pointer">
+            <button type="button" onclick="applyShiftPreset('NIGHT', '20:30', '07:30', 60)" class="text-left bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-purple-500/40 rounded-xl px-3 py-2 text-xs transition cursor-pointer">
               <span class="font-bold text-purple-400 block">🌙 Turno Noite c/ Extra (夜勤+残業)</span>
-              <span id="presetNightExtraLabel" class="text-zinc-400">20:00 - 07:00 (60m pausa)</span>
+              <span class="text-zinc-400">20:30 - 07:30 (60m pausa)</span>
             </button>
           </div>
         </div>
@@ -442,17 +410,6 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-zinc-400 mb-1">Entrada Turno Diurno (日勤 出勤)</label>
-            <input type="time" id="cfgDayStartTime" required class="w-full bg-black border border-zinc-800 text-emerald-300 rounded-xl px-3 py-2 text-sm font-bold focus:outline-none focus:border-emerald-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-zinc-400 mb-1">Entrada Turno Noturno (夜勤 出勤)</label>
-            <input type="time" id="cfgNightStartTime" required class="w-full bg-black border border-zinc-800 text-indigo-300 rounded-xl px-3 py-2 text-sm font-bold focus:outline-none focus:border-emerald-500" />
-          </div>
-        </div>
-
         <div>
           <label class="block text-xs font-bold text-zinc-400 mb-1">Fechamento do Mês da Fábrica (締め日 — Shimebi)</label>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -552,8 +509,6 @@
     const DEFAULT_SETTINGS = {
       baseRate: 1300,
       regularHoursPerDay: 8,
-      dayStartTime: '08:00',
-      nightStartTime: '20:00',
       overtimePct: 25,
       nightPct: 25,
       holidayPct: 35,
@@ -563,16 +518,18 @@
     // Estado central da aplicação
     let state = {
       year: 2026,
-      activeTab: 11,
+      activeTab: 11, // Padrão: Dezembro 2026 (mês atual), 0..11 = meses, 'ANNUAL' = Resumo Anual
       settings: { ...DEFAULT_SETTINGS },
       data: {}
     };
 
+    // Formata números como Iene Japonês (¥)
     function formatJPY(val) {
       const num = Number(val || 0);
       return '¥' + Math.round(num).toLocaleString('ja-JP');
     }
 
+    // Formata minutos inteiros em HH:MM
     function formatMinutesToHHMM(totalMinutes) {
       const mins = Math.max(0, Math.round(Number(totalMinutes || 0)));
       const h = Math.floor(mins / 60);
@@ -580,40 +537,7 @@
       return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
     }
 
-    function addHoursToTimeStr(timeStr, hoursToAdd) {
-      const baseMins = parseTimeToMinutes(timeStr || '08:00');
-      const totalMins = (baseMins + Math.round(Number(hoursToAdd || 0) * 60)) % 1440;
-      return formatMinutesToHHMM((totalMins + 1440) % 1440);
-    }
-
-    function updateShiftPresetLabels() {
-      const dayStart = state.settings.dayStartTime || '08:00';
-      const nightStart = state.settings.nightStartTime || '20:00';
-
-      const dayNormEnd = addHoursToTimeStr(dayStart, 9);
-      const dayExtraEnd = addHoursToTimeStr(dayStart, 11);
-      const nightNormEnd = addHoursToTimeStr(nightStart, 9);
-      const nightExtraEnd = addHoursToTimeStr(nightStart, 11);
-
-      const dNorm = document.getElementById('presetDayNormalLabel');
-      const dExtra = document.getElementById('presetDayExtraLabel');
-      const nNorm = document.getElementById('presetNightNormalLabel');
-      const nExtra = document.getElementById('presetNightExtraLabel');
-
-      if (dNorm) dNorm.textContent = `${dayStart} - ${dayNormEnd} (60m pausa)`;
-      if (dExtra) dExtra.textContent = `${dayStart} - ${dayExtraEnd} (60m pausa)`;
-      if (nNorm) nNorm.textContent = `${nightStart} - ${nightNormEnd} (60m pausa)`;
-      if (nExtra) nExtra.textContent = `${nightStart} - ${nightExtraEnd} (60m pausa)`;
-    }
-
-    function applyPresetFromConfig(type, spanHours, breakMins) {
-      const startTime = type === 'NIGHT'
-        ? (state.settings.nightStartTime || '20:00')
-        : (state.settings.dayStartTime || '08:00');
-      const endTime = addHoursToTimeStr(startTime, spanHours);
-      applyShiftPreset(type, startTime, endTime, breakMins);
-    }
-
+    // Exibe notificação flutuante não bloqueante (estilo AMOLED)
     function showToast(msg, type = 'success') {
       try {
         const box = document.getElementById('toastBox');
@@ -634,9 +558,9 @@
       }
     }
 
+    // Popula o seletor de anos de 2025 a 2046 com indicação Reiwa
     function populateYears() {
       const select = document.getElementById('yearSelect');
-      if (!select) return;
       select.innerHTML = '';
       for (let y = 2025; y <= 2046; y++) {
         const opt = document.createElement('option');
@@ -648,6 +572,7 @@
       }
     }
 
+    // Inicializa os dados armazenados localmente
     function initStore() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -677,6 +602,7 @@
       }
     }
 
+    // Persiste no localStorage e sincroniza com arquivo vinculado caso exista
     function persistStore(skipDocSync = false) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
@@ -686,7 +612,7 @@
       } catch (e) {
         showToast('Erro ao salvar no navegador', 'error');
       }
-      if (!skipDocSync && typeof docFileHandle !== 'undefined' && docFileHandle && typeof writeStateToLinkedFile === 'function') {
+      if (!skipDocSync && docFileHandle) {
         writeStateToLinkedFile(false);
       }
     }
@@ -712,7 +638,6 @@
 
     function renderTabs() {
       const nav = document.getElementById('monthTabsNav');
-      if (!nav) return;
       nav.innerHTML = '';
 
       MONTHS.forEach((m) => {
@@ -746,31 +671,39 @@
     function renderActiveView() {
       const monthView = document.getElementById('monthView');
       const annualView = document.getElementById('annualView');
-      if (!monthView || !annualView) return;
 
       if (state.activeTab === 'ANNUAL') {
         monthView.classList.add('hidden');
         annualView.classList.remove('hidden');
-        if (typeof renderAnnualView === 'function') renderAnnualView();
+        renderAnnualView();
       } else {
         annualView.classList.add('hidden');
         monthView.classList.remove('hidden');
-        if (typeof renderMonthView === 'function') renderMonthView();
+        renderMonthView();
       }
     }
 
+    // Converte string "HH:MM" para minutos desde 00:00
     function parseTimeToMinutes(timeStr) {
       if (!timeStr || !timeStr.includes(':')) return 0;
       const [hh, mm] = timeStr.split(':').map((n) => parseInt(n, 10) || 0);
       return hh * 60 + mm;
     }
 
+    // Calcula a interseção entre dois intervalos [aStart, aEnd) e [bStart, bEnd)
     function overlapMinutes(aStart, aEnd, bStart, bEnd) {
       const start = Math.max(aStart, bStart);
       const end = Math.min(aEnd, bEnd);
       return Math.max(0, end - start);
     }
 
+    /**
+     * Calcula todas as métricas de um turno:
+     * - Suporta virada de meia-noite (ex: 20:30 até 05:30).
+     * - Calcula minutos na janela noturna japonesa (22:00 às 05:00) descontando a pausa proporcionalmente.
+     * - Separa horas normais (até regularHoursPerDay) e horas extras / Zangyo (excedente).
+     * - Calcula a estimativa em Ienes (¥) conforme regras de Zangyo, Shinya e Kyujitsu.
+     */
     function calculateShiftMetrics(shift, settings = state.settings) {
       const cfg = { ...DEFAULT_SETTINGS, ...settings };
       const baseRate = Number(cfg.baseRate || 0);
@@ -779,22 +712,7 @@
       const nightAddMult = Number(cfg.nightPct || 0) / 100;
       const holidayMult = 1 + Number(cfg.holidayPct || 0) / 100;
 
-      if (shift.shiftType === 'HOLIDAY') {
-        return {
-          crossesMidnight: false,
-          grossMinutes: 0,
-          breakMinutes: 0,
-          totalMinutes: 0,
-          regularMinutes: 0,
-          overtimeMinutes: 0,
-          nightMinutes: 0,
-          regularPay: 0,
-          overtimePay: 0,
-          nightPay: 0,
-          totalPay: 0
-        };
-      }
-
+      // Tratamento especial para Folga Remunerada (有給休暇 / Yukyu)
       if (shift.shiftType === 'PAID_LEAVE') {
         const regularMinutes = regLimitMins;
         const pay = (regularMinutes / 60) * baseRate;
@@ -818,7 +736,7 @@
       let crossesMidnight = false;
 
       if (endMin <= startMin) {
-        endMin += 1440;
+        endMin += 1440; // +24 horas
         crossesMidnight = true;
       }
 
@@ -826,18 +744,34 @@
       const breakMinutes = Math.min(grossMinutes, Math.max(0, Number(shift.breakMinutes || 0)));
       const totalMinutes = Math.max(0, grossMinutes - breakMinutes);
 
-      const nightBand1 = overlapMinutes(startMin, endMin, 0, 300);
-      const nightBand2 = overlapMinutes(startMin, endMin, 1320, 1740);
-      const nightBand3 = overlapMinutes(startMin, endMin, 2760, 3180);
+      // Faixas noturnas (22:00 - 29:00 [05:00 dia seguinte] e 00:00 - 05:00)
+      const nightBand1 = overlapMinutes(startMin, endMin, 0, 300);      // 00:00 ~ 05:00
+      const nightBand2 = overlapMinutes(startMin, endMin, 1320, 1740);  // 22:00 ~ 05:00 (+1d)
+      const nightBand3 = overlapMinutes(startMin, endMin, 2760, 3180);  // 22:00 (+1d) ~ 05:00 (+2d)
       const grossNightMinutes = nightBand1 + nightBand2 + nightBand3;
 
+      // Desconta a pausa proporcionalmente ao tempo dentro da faixa noturna
       const nightRatio = grossMinutes > 0 ? grossNightMinutes / grossMinutes : 0;
       const nightMinutes = Math.min(totalMinutes, Math.round(grossNightMinutes - breakMinutes * nightRatio));
 
-      const regularMinutes = Math.min(totalMinutes, regLimitMins);
-      const overtimeMinutes = Math.max(0, totalMinutes - regLimitMins);
-      const regularPay = (regularMinutes / 60) * baseRate;
-      const overtimePay = (overtimeMinutes / 60) * baseRate * overtimeMult;
+      let regularMinutes = 0;
+      let overtimeMinutes = 0;
+      let regularPay = 0;
+      let overtimePay = 0;
+
+      if (shift.shiftType === 'HOLIDAY') {
+        // Em folga trabalhada (休日出勤), toda a jornada recebe o adicional de folga
+        regularMinutes = 0;
+        overtimeMinutes = totalMinutes;
+        regularPay = 0;
+        overtimePay = (overtimeMinutes / 60) * baseRate * holidayMult;
+      } else {
+        regularMinutes = Math.min(totalMinutes, regLimitMins);
+        overtimeMinutes = Math.max(0, totalMinutes - regLimitMins);
+        regularPay = (regularMinutes / 60) * baseRate;
+        overtimePay = (overtimeMinutes / 60) * baseRate * overtimeMult;
+      }
+
       const nightPay = (nightMinutes / 60) * baseRate * nightAddMult;
       const totalPay = regularPay + overtimePay + nightPay;
 
@@ -856,12 +790,57 @@
       };
     }
 
+    function getMonthSummary(monthIdx, year = state.year) {
+      const shifts = getYearShifts(year).filter((s) => {
+        const d = new Date(s.date + 'T00:00:00');
+        return d.getMonth() === monthIdx;
+      });
+
+      let regularMinutes = 0;
+      let overtimeMinutes = 0;
+      let nightMinutes = 0;
+      let totalMinutes = 0;
+      let regularPay = 0;
+      let overtimePay = 0;
+      let nightPay = 0;
+      let totalPay = 0;
+      let workedDays = 0;
+
+      shifts.forEach((s) => {
+        const m = calculateShiftMetrics(s);
+        if (m.totalMinutes > 0) workedDays += 1;
+        regularMinutes += m.regularMinutes;
+        overtimeMinutes += m.overtimeMinutes;
+        nightMinutes += m.nightMinutes;
+        totalMinutes += m.totalMinutes;
+        regularPay += m.regularPay;
+        overtimePay += m.overtimePay;
+        nightPay += m.nightPay;
+        totalPay += m.totalPay;
+      });
+
+      return {
+        shifts,
+        workedDays,
+        regularMinutes,
+        overtimeMinutes,
+        nightMinutes,
+        totalMinutes,
+        regularPay,
+        overtimePay,
+        nightPay,
+        totalPay
+      };
+    }
+
+    // Formata "YYYY-MM-DD" para "DD/MM"
     function formatDayMonth(isoDate) {
       if (!isoDate || !isoDate.includes('-')) return '';
       const [, mm, dd] = isoDate.split('-');
       return `${dd}/${mm}`;
     }
 
+    // Converte objeto Date local para "YYYY-MM-DD"
     function toLocalISODate(dateObj) {
       const y = dateObj.getFullYear();
       const m = String(dateObj.getMonth() + 1).padStart(2, '0');
@@ -869,6 +848,7 @@
       return `${y}-${m}-${d}`;
     }
 
+    // Retorna o intervalo de datas [startISO, endISO] de um mês de fechamento (0..11) no ano informado
     function getMonthPeriodRange(monthIdx, year = state.year) {
       const rawCutoff = Number(state.settings.cutoffDay || 1);
       const isCustomCutoff = rawCutoff >= 2 && rawCutoff <= 28;
@@ -896,6 +876,7 @@
       };
     }
 
+    // Descobre a qual mês de fechamento (0..11) e ano de referência pertence uma data "YYYY-MM-DD"
     function resolveBillingMonthForDate(isoDate) {
       const rawCutoff = Number(state.settings.cutoffDay || 1);
       const isCustomCutoff = rawCutoff >= 2 && rawCutoff <= 28;
@@ -907,6 +888,7 @@
       if (isCustomCutoff) {
         const cutoffDay = Math.min(28, Math.max(2, Math.floor(rawCutoff)));
         const startDay = cutoffDay + 1;
+        // Dias a partir de (cutoffDay + 1) pertencem ao fechamento do mês seguinte
         if (rawDay >= startDay) {
           const next = new Date(rawYear, rawMonthIdx + 1, 1);
           return { year: next.getFullYear(), monthIdx: next.getMonth() };
@@ -1021,10 +1003,9 @@
         const dayColor = dayIdx === 0 ? 'text-rose-400' : (dayIdx === 6 ? 'text-sky-400' : 'text-zinc-400');
 
         const isPaidLeave = s.shiftType === 'PAID_LEAVE';
-        const isHoliday = s.shiftType === 'HOLIDAY';
-        const startDisp = (isPaidLeave || isHoliday) ? '—' : escapeHtml(s.startTime);
-        const endDisp = (isPaidLeave || isHoliday) ? '—' : `${escapeHtml(s.endTime)}${calc.crossesMidnight ? ' <span class="text-[10px] text-indigo-400 font-bold">(+1d)</span>' : ''}`;
-        const breakDisp = (isPaidLeave || isHoliday) ? '—' : `${Number(s.breakMinutes || 0)}m`;
+        const startDisp = isPaidLeave ? '—' : escapeHtml(s.startTime);
+        const endDisp = isPaidLeave ? '—' : `${escapeHtml(s.endTime)}${calc.crossesMidnight ? ' <span class="text-[10px] text-indigo-400 font-bold">(+1d)</span>' : ''}`;
+        const breakDisp = isPaidLeave ? '—' : `${Number(s.breakMinutes || 0)}m`;
 
         return `
           <tr class="hover:bg-zinc-900/60 transition">
@@ -1056,7 +1037,10 @@
     }
 
     function renderAnnualView() {
-      document.getElementById('annualTitle').textContent = `Resumo Anual ${state.year} (年間勤務集計)`;
+      const annualTitleEl = document.getElementById('annualTitle');
+      if (annualTitleEl) {
+        annualTitleEl.textContent = `Resumo Anual ${state.year} — Consolidado Mês a Mês (1月 〜 12月)`;
+      }
 
       let totalDays = 0;
       let totalRegMins = 0;
@@ -1099,6 +1083,9 @@
       document.getElementById('annualTotalPay').textContent = formatJPY(totalYearPay);
     }
 
+    // =========================================================
+    // MODAL DE REGISTRO E EDIÇÃO DE PONTO / TURNO
+    // =========================================================
     function getDefaultDateForActiveMonth() {
       const mIdx = typeof state.activeTab === 'number' ? state.activeTab : 11;
       const period = getMonthPeriodRange(mIdx, state.year);
@@ -1126,18 +1113,10 @@
         }
       });
 
-      const isDisabledTime = type === 'PAID_LEAVE' || type === 'HOLIDAY';
-      document.getElementById('shiftStartInput').disabled = isDisabledTime;
-      document.getElementById('shiftEndInput').disabled = isDisabledTime;
-      document.getElementById('shiftBreakInput').disabled = isDisabledTime;
-
-      if (!document.getElementById('editShiftId').value && !isDisabledTime) {
-        if (type === 'DAY' && state.settings.dayStartTime) {
-          document.getElementById('shiftStartInput').value = state.settings.dayStartTime;
-        } else if (type === 'NIGHT' && state.settings.nightStartTime) {
-          document.getElementById('shiftStartInput').value = state.settings.nightStartTime;
-        }
-      }
+      const isPaidLeave = type === 'PAID_LEAVE';
+      document.getElementById('shiftStartInput').disabled = isPaidLeave;
+      document.getElementById('shiftEndInput').disabled = isPaidLeave;
+      document.getElementById('shiftBreakInput').disabled = isPaidLeave;
       updateShiftPreview();
     }
 
@@ -1164,7 +1143,7 @@
       document.getElementById('previewPay').textContent = formatJPY(calc.totalPay);
 
       const crossBadge = document.getElementById('previewCrossMidnightBadge');
-      if (calc.crossesMidnight && shiftType !== 'PAID_LEAVE' && shiftType !== 'HOLIDAY') {
+      if (calc.crossesMidnight && shiftType !== 'PAID_LEAVE') {
         crossBadge.classList.remove('hidden');
       } else {
         crossBadge.classList.add('hidden');
@@ -1175,11 +1154,10 @@
       document.getElementById('editShiftId').value = '';
       document.getElementById('shiftModalTitle').textContent = 'Registrar Turno / Ponto';
       document.getElementById('shiftDateInput').value = getDefaultDateForActiveMonth();
-      document.getElementById('shiftStartInput').value = state.settings.dayStartTime || '08:00';
-      document.getElementById('shiftEndInput').value = addHoursToTimeStr(state.settings.dayStartTime || '08:00', 9);
+      document.getElementById('shiftStartInput').value = '08:00';
+      document.getElementById('shiftEndInput').value = '17:00';
       document.getElementById('shiftBreakInput').value = '60';
       document.getElementById('shiftNoteInput').value = '';
-      updateShiftPresetLabels();
       setShiftType('DAY');
       document.getElementById('shiftModal').classList.remove('hidden');
     }
@@ -1219,7 +1197,7 @@
         return;
       }
 
-      if (shiftType !== 'PAID_LEAVE' && shiftType !== 'HOLIDAY' && (!startTime || !endTime)) {
+      if (shiftType !== 'PAID_LEAVE' && (!startTime || !endTime)) {
         showToast('Informe os horários de entrada e saída.', 'error');
         return;
       }
@@ -1277,6 +1255,9 @@
       showToast('Registro removido');
     }
 
+    // =========================================================
+    // MODAL DE CONFIGURAÇÃO DE SALÁRIO E REGRAS
+    // =========================================================
     function toggleCustomCutoffInput() {
       const mode = document.getElementById('cfgCutoffMode').value;
       const wrapper = document.getElementById('cfgCustomCutoffWrapper');
@@ -1301,8 +1282,6 @@
     function openSettingsModal() {
       document.getElementById('cfgBaseRate').value = state.settings.baseRate;
       document.getElementById('cfgRegularHours').value = state.settings.regularHoursPerDay;
-      document.getElementById('cfgDayStartTime').value = state.settings.dayStartTime || '08:00';
-      document.getElementById('cfgNightStartTime').value = state.settings.nightStartTime || '20:30';
 
       const rawCutoff = Number(state.settings.cutoffDay || 1);
       const isCustomCutoff = rawCutoff >= 2 && rawCutoff <= 28;
@@ -1324,8 +1303,6 @@
       e.preventDefault();
       const baseRate = Math.max(1, Number(document.getElementById('cfgBaseRate').value || 1300));
       const regularHoursPerDay = Math.max(1, Math.min(24, Number(document.getElementById('cfgRegularHours').value || 8)));
-      const dayStartTime = document.getElementById('cfgDayStartTime').value || '08:00';
-      const nightStartTime = document.getElementById('cfgNightStartTime').value || '20:30';
       const cutoffMode = document.getElementById('cfgCutoffMode').value;
       const customDayRaw = parseInt(document.getElementById('cfgCutoffDay').value || '20', 10);
       const cutoffDay = cutoffMode === 'CUSTOM'
@@ -1338,8 +1315,6 @@
       state.settings = {
         baseRate,
         regularHoursPerDay,
-        dayStartTime,
-        nightStartTime,
         cutoffDay,
         overtimePct,
         nightPct,
@@ -1348,7 +1323,6 @@
 
       persistStore();
       closeSettingsModal();
-      updateShiftPresetLabels();
       renderAll();
       showToast(
         cutoffDay > 1
@@ -1365,6 +1339,7 @@
         .replace(/"/g, '&quot;');
     }
 
+    // Configuração leve de PWA com ícone 勤務 em canvas
     (function setupPWA() {
       try {
         const iconCanvas = document.createElement('canvas');
@@ -1412,6 +1387,9 @@
       }
     })();
 
+    // =========================================================
+    // FILE SYSTEM ACCESS API (DOCUMENTOS) & BACKUP JSON
+    // =========================================================
     const HANDLE_DB_NAME = 'kojinflow_hours_handles_v1';
     const HANDLE_STORE = 'handles';
     const DOC_HANDLE_KEY = 'documents_hours_json_file';
@@ -1670,6 +1648,7 @@
       }
     }
 
+    // Constrói um documento PDF válido em bytes com tabela de referência cruzada (xref)
     function generateSimplePDFBytes(lines) {
       const encoder = new TextEncoder();
       const escapePdfText = (str) => {
@@ -1746,6 +1725,7 @@
       return num.toLocaleString('ja-JP');
     }
 
+    // Gera e salva o Relatório Anual de Horas em PDF iniciando na pasta Documentos
     async function saveAnnualPDF() {
       let totalDays = 0;
       let totalRegMins = 0;
@@ -1920,6 +1900,7 @@
       }
     }
 
+    // Inicialização completa da aplicação após carregamento do DOM
     window.addEventListener('DOMContentLoaded', () => {
       populateYears();
       initStore();
