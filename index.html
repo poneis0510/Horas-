@@ -729,13 +729,6 @@
       return Math.max(0, end - start);
     }
 
-    /**
-     * Calcula todas as métricas de um turno:
-     * - Suporta virada de meia-noite (ex: 20:30 até 05:30).
-     * - Calcula minutos na janela noturna japonesa (22:00 às 05:00) descontando a pausa proporcionalmente.
-     * - Separa horas normais (até regularHoursPerDay) e horas extras / Zangyo (excedente).
-     * - Calcula a estimativa em Ienes (¥) conforme regras de Zangyo, Shinya e Kyujitsu.
-     */
     function calculateShiftMetrics(shift, settings = state.settings) {
       const cfg = { ...DEFAULT_SETTINGS, ...settings };
       const baseRate = Number(cfg.baseRate || 0);
@@ -744,7 +737,7 @@
       const nightAddMult = Number(cfg.nightPct || 0) / 100;
       const holidayMult = 1 + Number(cfg.holidayPct || 0) / 100;
 
-      // Tratamento especial para Folga Remunerada (有給休暇 / Yukyu)
+      // Tratamento especial para Folga Remunerada (有給休暇 / Yukyu): marca horas normais normalmente
       if (shift.shiftType === 'PAID_LEAVE') {
         const regularMinutes = regLimitMins;
         const pay = (regularMinutes / 60) * baseRate;
@@ -753,6 +746,7 @@
           grossMinutes: regularMinutes,
           breakMinutes: 0,
           totalMinutes: regularMinutes,
+          leaveMinutes: regularMinutes,
           regularMinutes,
           overtimeMinutes: 0,
           nightMinutes: 0,
@@ -760,6 +754,23 @@
           overtimePay: 0,
           nightPay: 0,
           totalPay: pay
+        };
+      }
+
+      // Folga (休日): não contabiliza horas de trabalho nem pagamento automático
+      if (shift.shiftType === 'HOLIDAY') {
+        return {
+          crossesMidnight: false,
+          grossMinutes: 0,
+          breakMinutes: 0,
+          totalMinutes: 0,
+          regularMinutes: 0,
+          overtimeMinutes: 0,
+          nightMinutes: 0,
+          regularPay: 0,
+          overtimePay: 0,
+          nightPay: 0,
+          totalPay: 0
         };
       }
 
@@ -786,23 +797,10 @@
       const nightRatio = grossMinutes > 0 ? grossNightMinutes / grossMinutes : 0;
       const nightMinutes = Math.min(totalMinutes, Math.round(grossNightMinutes - breakMinutes * nightRatio));
 
-      let regularMinutes = 0;
-      let overtimeMinutes = 0;
-      let regularPay = 0;
-      let overtimePay = 0;
-
-      if (shift.shiftType === 'HOLIDAY') {
-        // Em folga trabalhada (休日出勤), toda a jornada recebe o adicional de folga
-        regularMinutes = 0;
-        overtimeMinutes = totalMinutes;
-        regularPay = 0;
-        overtimePay = (overtimeMinutes / 60) * baseRate * holidayMult;
-      } else {
-        regularMinutes = Math.min(totalMinutes, regLimitMins);
-        overtimeMinutes = Math.max(0, totalMinutes - regLimitMins);
-        regularPay = (regularMinutes / 60) * baseRate;
-        overtimePay = (overtimeMinutes / 60) * baseRate * overtimeMult;
-      }
+      const regularMinutes = Math.min(totalMinutes, regLimitMins);
+      const overtimeMinutes = Math.max(0, totalMinutes - regLimitMins);
+      const regularPay = (regularMinutes / 60) * baseRate;
+      const overtimePay = (overtimeMinutes / 60) * baseRate * overtimeMult;
 
       const nightPay = (nightMinutes / 60) * baseRate * nightAddMult;
       const totalPay = regularPay + overtimePay + nightPay;
@@ -815,49 +813,6 @@
         regularMinutes,
         overtimeMinutes,
         nightMinutes,
-        regularPay,
-        overtimePay,
-        nightPay,
-        totalPay
-      };
-    }
-
-    function getMonthSummary(monthIdx, year = state.year) {
-      const shifts = getYearShifts(year).filter((s) => {
-        const d = new Date(s.date + 'T00:00:00');
-        return d.getMonth() === monthIdx;
-      });
-
-      let regularMinutes = 0;
-      let overtimeMinutes = 0;
-      let nightMinutes = 0;
-      let totalMinutes = 0;
-      let regularPay = 0;
-      let overtimePay = 0;
-      let nightPay = 0;
-      let totalPay = 0;
-      let workedDays = 0;
-
-      shifts.forEach((s) => {
-        const m = calculateShiftMetrics(s);
-        if (m.totalMinutes > 0) workedDays += 1;
-        regularMinutes += m.regularMinutes;
-        overtimeMinutes += m.overtimeMinutes;
-        nightMinutes += m.nightMinutes;
-        totalMinutes += m.totalMinutes;
-        regularPay += m.regularPay;
-        overtimePay += m.overtimePay;
-        nightPay += m.nightPay;
-        totalPay += m.totalPay;
-      });
-
-      return {
-        shifts,
-        workedDays,
-        regularMinutes,
-        overtimeMinutes,
-        nightMinutes,
-        totalMinutes,
         regularPay,
         overtimePay,
         nightPay,
@@ -1196,8 +1151,9 @@
     }
 
     function editShift(id) {
-      const list = getYearShifts(state.year);
-      const item = list.find((s) => s.id === id);
+      const m = MONTHS[state.activeTab] || MONTHS[0];
+      const summary = getMonthSummary(m.idx, state.year);
+      const item = summary.shifts.find((s) => s.id === id) || getYearShifts(state.year).find((s) => s.id === id);
       if (!item) return;
 
       document.getElementById('editShiftId').value = item.id;
@@ -1236,19 +1192,35 @@
       const list = state.data[shiftYear].shifts;
 
       if (editId) {
-        const idx = list.findIndex((i) => i.id === editId);
-        if (idx !== -1) {
-          list[idx] = {
-            ...list[idx],
-            shiftType,
-            date,
-            startTime,
-            endTime,
-            breakMinutes,
-            note
-          };
+        // Procura no ano selecionado e anos adjacentes (caso fechamento cruze virada de ano)
+        const candidateYears = [shiftYear, state.year - 1, state.year, state.year + 1];
+        let updated = false;
+        for (const yr of candidateYears) {
+          ensureYearExists(yr);
+          const idx = state.data[yr].shifts.findIndex((i) => i.id === editId);
+          if (idx !== -1) {
+            const updatedObj = {
+              ...state.data[yr].shifts[idx],
+              shiftType,
+              date,
+              startTime,
+              endTime,
+              breakMinutes,
+              note
+            };
+            if (yr === shiftYear) {
+              state.data[yr].shifts[idx] = updatedObj;
+            } else {
+              state.data[yr].shifts.splice(idx, 1);
+              list.push(updatedObj);
+            }
+            updated = true;
+            break;
+          }
         }
-        showToast('Registro de ponto atualizado!');
+        if (updated) {
+          showToast('Registro de ponto atualizado!');
+        }
       } else {
         list.push({
           id: 'sh_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
