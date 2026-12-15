@@ -492,6 +492,36 @@
   </div>
 
   <!-- ========================================================= -->
+  <!-- MODAL 3: FALLBACK PARA DOWNLOAD / CÓPIA EM WEBVIEW        -->
+  <!-- ========================================================= -->
+  <div id="exportFallbackModal" class="fixed inset-0 z-50 hidden bg-black/90 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-zinc-950 rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl border border-zinc-800 overflow-hidden my-auto">
+      <div class="px-5 py-4 bg-black text-white border-b border-zinc-900 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="text-emerald-400 text-base">📤</span>
+          <h3 id="exportFallbackTitle" class="font-bold text-base">Salvar / Copiar Arquivo</h3>
+        </div>
+        <button type="button" onclick="closeExportFallbackModal()" class="text-zinc-400 hover:text-white text-xl font-bold leading-none cursor-pointer">&times;</button>
+      </div>
+      <div class="p-4 sm:p-5 space-y-3 overflow-y-auto flex-1">
+        <p class="text-xs text-zinc-400">Se o seu navegador embutido bloqueou o download direto, use o link abaixo ou copie o conteúdo para salvar no seu aparelho:</p>
+        <div class="flex flex-wrap gap-2">
+          <a id="exportFallbackDataLink" href="#" download="arquivo.txt" target="_blank" class="bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs px-4 py-2.5 rounded-xl shadow inline-flex items-center gap-1.5">
+            <span>⬇️ Baixar Arquivo Direto</span>
+          </a>
+          <button type="button" onclick="copyFallbackText()" class="bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 font-bold text-xs px-4 py-2.5 rounded-xl cursor-pointer">
+            📋 Copiar Conteúdo
+          </button>
+        </div>
+        <textarea id="exportFallbackTextarea" readonly rows="10" class="w-full bg-black border border-zinc-800 text-zinc-200 font-mono text-xs rounded-xl p-3 focus:outline-none"></textarea>
+      </div>
+      <div class="px-5 py-3 border-t border-zinc-900 bg-zinc-950 flex justify-end shrink-0">
+        <button type="button" onclick="closeExportFallbackModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-zinc-300 bg-zinc-900 hover:bg-zinc-800 cursor-pointer">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
   <!-- LÓGICA DA APLICAÇÃO KOJINFLOW JP — CONTROLE DE HORAS      -->
   <!-- ========================================================= -->
   <script>
@@ -1645,10 +1675,302 @@
           fileName,
           'Backup JSON KojinFlow Horas',
           'application/json',
-          ['.json']
+          ['.json'],
+          payload
         );
       } catch (e) {
-        showToast('Erro ao exportar JSON.', 'error');
+        console.error('Erro ao exportar JSON:', e);
+        showToast('Erro ao exportar JSON: ' + (e && e.message ? e.message : 'falha desconhecida'), 'error');
+      }
+    }
+
+    function openExportFallbackModal(fileName, dataUri, fallbackText) {
+      const modal = document.getElementById('exportFallbackModal');
+      const titleEl = document.getElementById('exportFallbackTitle');
+      const linkEl = document.getElementById('exportFallbackDataLink');
+      const textEl = document.getElementById('exportFallbackTextarea');
+      if (!modal || !linkEl || !textEl) return;
+
+      titleEl.textContent = `Salvar / Copiar: ${fileName}`;
+      linkEl.href = dataUri;
+      linkEl.download = fileName;
+      textEl.value = fallbackText || '';
+      modal.classList.remove('hidden');
+    }
+
+    function closeExportFallbackModal() {
+      const modal = document.getElementById('exportFallbackModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function copyFallbackText() {
+      const textEl = document.getElementById('exportFallbackTextarea');
+      if (!textEl) return;
+      textEl.select();
+      textEl.setSelectionRange(0, textEl.value.length);
+      try {
+        document.execCommand('copy');
+        showToast('Conteúdo copiado para a área de transferência!');
+      } catch (e) {
+        showToast('Selecione o texto manualmente para copiar.', 'error');
+      }
+    }
+
+    function blobToDataURL(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    // Salva qualquer arquivo (JSON ou PDF) priorizando:
+    // 1) Compartilhamento nativo no celular (Android/iOS) para escolher Arquivos/Drive/Documentos
+    // 2) Seletor nativo de pastas no desktop (showSaveFilePicker)
+    // 3) Download via ObjectURL com tempo estendido (5000ms)
+    // 4) Modal de fallback com Data URI e texto copiável para WebViews restritos
+    async function saveBlobWithFolderPicker(blob, fileName, description, mimeType, extensions, fallbackText = null) {
+      // 1. Menu nativo de compartilhamento de arquivo no celular (Android / iOS)
+      try {
+        if (typeof File === 'function' && navigator.canShare && navigator.share) {
+          const fileObj = new File([blob], fileName, { type: mimeType });
+          if (navigator.canShare({ files: [fileObj] })) {
+            await navigator.share({
+              files: [fileObj],
+              title: fileName
+            });
+            showToast(`Arquivo pronto: ${fileName}`);
+            return true;
+          }
+        }
+      } catch (shareErr) {
+        if (shareErr && shareErr.name === 'AbortError') {
+          return false;
+        }
+        console.warn('Compartilhamento nativo indisponível, tentando seletor de pasta:', shareErr);
+      }
+
+      // 2. Seletor nativo de pasta (Desktop Chrome/Edge fora de iframe bloqueado)
+      try {
+        if (typeof window.showSaveFilePicker === 'function' && window.self === window.top) {
+          const acceptObj = {};
+          acceptObj[mimeType] = extensions;
+          const handle = await window.showSaveFilePicker({
+            suggestedName: fileName,
+            startIn: 'documents',
+            types: [{ description, accept: acceptObj }]
+          });
+          const writable = await handle.createWritable();
+          await writable.write(blob);
+          await writable.close();
+          showToast(`Salvo em: ${handle.name || fileName}`);
+          return true;
+        }
+      } catch (pickerErr) {
+        if (pickerErr && pickerErr.name === 'AbortError') {
+          return false;
+        }
+        console.warn('Seletor de pasta bloqueado/indisponível, usando download padrão:', pickerErr);
+      }
+
+      // 3. Download direto via ObjectURL com 5000ms antes de revogar para captura no mobile
+      let downloadTriggered = false;
+      try {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        downloadTriggered = true;
+        showToast(`Download iniciado: ${fileName}`);
+      } catch (dlErr) {
+        console.warn('Falha no download por ObjectURL:', dlErr);
+      }
+
+      // 4. Se o download falhar ou houver texto de fallback em WebView restrito, abre modal auxiliar
+      if (!downloadTriggered) {
+        try {
+          const dataUri = await blobToDataURL(blob);
+          openExportFallbackModal(fileName, dataUri, fallbackText || `Arquivo binário: ${fileName}`);
+        } catch (fallbackErr) {
+          showToast('Não foi possível salvar o arquivo neste navegador.', 'error');
+        }
+      }
+      return downloadTriggered;
+    }
+
+    // Constrói um documento PDF válido em bytes com tabela de referência cruzada (xref)
+    function generateSimplePDFBytes(lines) {
+      const encoder = new TextEncoder();
+      const escapePdfText = (str) => {
+        const ascii = String(str || '')
+          .replace(/¥/g, 'JPY ')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^\x20-\x7E]/g, '');
+        return ascii.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+      };
+
+      const linesPerPage = 54;
+      const pages = [];
+      for (let i = 0; i < lines.length; i += linesPerPage) {
+        pages.push(lines.slice(i, i + linesPerPage));
+      }
+      if (pages.length === 0) pages.push(['']);
+
+      const pageCount = pages.length;
+      const objects = [];
+      const pageRefs = [];
+      for (let p = 0; p < pageCount; p++) {
+        pageRefs.push(`${4 + p * 2} 0 R`);
+      }
+
+      objects.push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+      objects.push(`2 0 obj\n<< /Type /Pages /Kids [${pageRefs.join(' ')}] /Count ${pageCount} >>\nendobj\n`);
+      objects.push('3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>\nendobj\n');
+
+      pages.forEach((pageLines, pIdx) => {
+        const pageObjNum = 4 + pIdx * 2;
+        const contentObjNum = 5 + pIdx * 2;
+
+        const cmds = ['BT', '/F1 8.5 Tf', '32 805 Td', '13.5 TL'];
+        pageLines.forEach((line, lIdx) => {
+          if (pIdx === 0 && lIdx === 0) {
+            cmds.push('/F1 11.5 Tf');
+            cmds.push(`(${escapePdfText(line)}) Tj`);
+            cmds.push('/F1 8.5 Tf');
+            cmds.push('T*');
+          } else {
+            cmds.push(`(${escapePdfText(line)}) Tj`);
+            cmds.push('T*');
+          }
+        });
+        cmds.push('ET');
+        const streamStr = cmds.join('\n');
+        const streamLen = encoder.encode(streamStr).length;
+
+        objects.push(`${pageObjNum} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents ${contentObjNum} 0 R /Resources << /Font << /F1 3 0 R >> >> >>\nendobj\n`);
+        objects.push(`${contentObjNum} 0 obj\n<< /Length ${streamLen} >>\nstream\n${streamStr}\nendstream\nendobj\n`);
+      });
+
+      let pdf = '%PDF-1.4\n';
+      const offsets = [0];
+      objects.forEach((obj) => {
+        offsets.push(encoder.encode(pdf).length);
+        pdf += obj;
+      });
+
+      const xrefOffset = encoder.encode(pdf).length;
+      pdf += `xref\n0 ${objects.length + 1}\n`;
+      pdf += '0000000000 65535 f \n';
+      for (let i = 1; i <= objects.length; i++) {
+        pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+      }
+      pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+
+      return encoder.encode(pdf);
+    }
+
+    function formatPdfNumber(val) {
+      const num = Math.round(Number(val || 0));
+      return num.toLocaleString('ja-JP');
+    }
+
+    // Gera e salva o Relatório Anual de Horas em PDF
+    async function saveAnnualPDF() {
+      try {
+        let totalDays = 0;
+        let totalRegMins = 0;
+        let totalOtMins = 0;
+        let totalNightMins = 0;
+        let totalMinutes = 0;
+        let totalYearPay = 0;
+
+        const monthSummaryLines = [];
+        const detailedShiftLines = [];
+
+        MONTHS.forEach((m) => {
+          const s = getMonthSummary(m.idx, state.year);
+          totalDays += s.workedDays;
+          totalRegMins += s.regularMinutes;
+          totalOtMins += s.overtimeMinutes;
+          totalNightMins += s.nightMinutes;
+          totalMinutes += s.totalMinutes;
+          totalYearPay += s.totalPay;
+
+          monthSummaryLines.push(
+            `${m.name.padEnd(10, ' ')} | Dias:${String(s.workedDays).padStart(2, ' ')} | Norm:${formatMinutesToHHMM(s.regularMinutes)} | Extra:${formatMinutesToHHMM(s.overtimeMinutes)} | Not:${formatMinutesToHHMM(s.nightMinutes)} | Bruto: ${formatPdfNumber(s.totalPay)}`
+          );
+
+          if (s.shifts.length > 0) {
+            detailedShiftLines.push(`>>> ${m.name.toUpperCase()} ${state.year} (${s.period.label}) - Dias: ${s.workedDays} | Total: ${formatMinutesToHHMM(s.totalMinutes)} | Bruto: ${formatPdfNumber(s.totalPay)}`);
+            const sorted = [...s.shifts].sort((a, b) => a.date.localeCompare(b.date));
+            sorted.forEach((sh) => {
+              const c = calculateShiftMetrics(sh);
+              const noteClean = (sh.note || '').replace(/\s+/g, ' ').trim();
+              const noteSuffix = noteClean ? ` [${noteClean.slice(0, 22)}]` : '';
+              detailedShiftLines.push(
+                `  ${sh.date} | ${sh.startTime || '--:--'}-${sh.endTime || '--:--'} | Norm:${formatMinutesToHHMM(c.regularMinutes)} Ext:${formatMinutesToHHMM(c.overtimeMinutes)} Not:${formatMinutesToHHMM(c.nightMinutes)} | ${formatPdfNumber(c.totalPay)}${noteSuffix}`
+              );
+            });
+            detailedShiftLines.push('');
+          }
+        });
+
+        if (detailedShiftLines.length === 0) {
+          detailedShiftLines.push('  (Nenhum turno registrado neste ano)');
+        }
+
+        const rawCutoff = Number(state.settings.cutoffDay || 1);
+        const cutoffDesc = (rawCutoff >= 2 && rawCutoff <= 28)
+          ? `Todo dia ${rawCutoff} (dia ${rawCutoff + 1} ant. ate dia ${rawCutoff})`
+          : 'Mes Calendario (dia 1 ao fim do mes)';
+
+        const pdfLines = [
+          `KojinFlow JP - Relatorio Anual de Horas ${state.year}`,
+          `Gerado em: ${new Date().toLocaleDateString('pt-BR')} | Fechamento: ${cutoffDesc}`,
+          `Base: ${formatPdfNumber(state.settings.baseRate)}/h | Jornada: ${state.settings.regularHoursPerDay}h | Extra: +${state.settings.overtimePct}% | Noturno: +${state.settings.nightPct}%`,
+          '==============================================================================',
+          `Dias Trabalhados no Ano:      ${totalDays} dia(s)`,
+          `Horas Normais (Teiji):        ${formatMinutesToHHMM(totalRegMins)}`,
+          `Horas Extras (Zangyo):        ${formatMinutesToHHMM(totalOtMins)}`,
+          `Horas Noturnas (Shinya):      ${formatMinutesToHHMM(totalNightMins)}`,
+          `Total Geral de Horas:         ${formatMinutesToHHMM(totalMinutes)}`,
+          `Estimativa Bruta Anual:       ${formatPdfNumber(totalYearPay)}`,
+          '==============================================================================',
+          '',
+          '1. RESUMO MENSAL CONSOLIDADO (JANEIRO A DEZEMBRO):',
+          '------------------------------------------------------------------------------',
+          ...monthSummaryLines,
+          '==============================================================================',
+          '',
+          '2. DETALHAMENTO DIARIO DE TURNOS REGISTRADOS:',
+          '------------------------------------------------------------------------------',
+          ...detailedShiftLines
+        ];
+
+        const pdfBytes = generateSimplePDFBytes(pdfLines);
+        const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+        const fileName = `KojinFlow_Horas_Relatorio_${state.year}.pdf`;
+
+        await saveBlobWithFolderPicker(
+          blob,
+          fileName,
+          'Relatório PDF KojinFlow Horas',
+          'application/pdf',
+          ['.pdf'],
+          pdfLines.join('\n')
+        );
+      } catch (e) {
+        console.error('Erro ao gerar relatório PDF:', e);
+        showToast('Erro ao gerar PDF: ' + (e && e.message ? e.message : 'falha desconhecida'), 'error');
       }
     }
 
