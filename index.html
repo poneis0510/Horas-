@@ -187,7 +187,7 @@
         <button type="button" onclick="openDocumentsFile()" class="bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-bold text-xs px-3 py-2 rounded-xl border border-zinc-800 transition cursor-pointer">📂 Abrir Arquivo</button>
         <button type="button" onclick="exportBackupJSON()" class="bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 font-bold text-xs px-3 py-2 rounded-xl border border-indigo-500/35 transition cursor-pointer">⬇️ Exportar JSON</button>
         <button type="button" onclick="triggerImportJSON()" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 font-bold text-xs px-3 py-2 rounded-xl border border-amber-500/35 transition cursor-pointer">⬆️ Importar JSON</button>
-        <button type="button" onclick="saveMonthPDF()" class="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 font-bold text-xs px-3 py-2 rounded-xl border border-emerald-500/40 transition cursor-pointer">📄 Salvar Relatório PDF</button>
+        <button type="button" onclick="saveAnnualPDF()" class="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 font-bold text-xs px-3 py-2 rounded-xl border border-emerald-500/40 transition cursor-pointer">📄 Salvar Relatório PDF</button>
         <input type="file" id="jsonBackupFileInput" accept=".json,application/json" onchange="handleImportJSONFile(event)" class="hidden" />
       </div>
     </div>
@@ -460,14 +460,17 @@
     function renderActiveView() {
       const monthView = document.getElementById('monthView');
       const annualView = document.getElementById('annualView');
+      const unifiedCard = document.getElementById('unifiedActionCard');
       if (!monthView || !annualView) return;
       if (state.activeTab === 'ANNUAL') {
         monthView.classList.add('hidden');
         annualView.classList.remove('hidden');
+        if (unifiedCard) unifiedCard.classList.remove('hidden');
         renderAnnualView();
       } else {
         annualView.classList.add('hidden');
         monthView.classList.remove('hidden');
+        if (unifiedCard) unifiedCard.classList.add('hidden');
         renderMonthView();
       }
     }
@@ -981,57 +984,82 @@
       return encoder.encode(pdf);
     }
     function formatPdfNumber(val) { return Math.round(Number(val || 0)).toLocaleString('ja-JP'); }
-    async function saveMonthPDF() {
-      const m = MONTHS[typeof state.activeTab === 'number' ? state.activeTab : 11] || MONTHS[11];
-      const s = getMonthSummary(m.idx, state.year);
+    async function saveAnnualPDF() {
+      let totalDays = 0, totalRegMins = 0, totalOtMins = 0, totalNightMins = 0, totalMinutes = 0, totalYearPay = 0;
+      const monthSummaryLines = [];
+      const detailedShiftLines = [];
+
+      MONTHS.forEach((m) => {
+        const s = getMonthSummary(m.idx, state.year);
+        totalDays += s.workedDays;
+        totalRegMins += s.regularMinutes;
+        totalOtMins += s.overtimeMinutes;
+        totalNightMins += s.nightMinutes;
+        totalMinutes += s.totalMinutes;
+        totalYearPay += s.totalPay;
+
+        monthSummaryLines.push(
+          `${m.name.padEnd(10, ' ')} | Dias:${String(s.workedDays).padStart(2, ' ')} | Norm:${formatMinutesToHHMM(s.regularMinutes)} | Extra:${formatMinutesToHHMM(s.overtimeMinutes)} | Not:${formatMinutesToHHMM(s.nightMinutes)} | Bruto: ${formatPdfNumber(s.totalPay)}`
+        );
+
+        if (s.shifts.length > 0) {
+          detailedShiftLines.push(`>>> ${m.name.toUpperCase()} ${state.year} (${s.period.label}) - Dias: ${s.workedDays} | Total: ${formatMinutesToHHMM(s.totalMinutes)} | Bruto: ${formatPdfNumber(s.totalPay)}`);
+          [...s.shifts].sort((a, b) => a.date.localeCompare(b.date)).forEach((sh) => {
+            const c = calculateShiftMetrics(sh);
+            const noteClean = (sh.note || '').replace(/\s+/g, ' ').trim();
+            detailedShiftLines.push(
+              `  ${sh.date} | ${sh.startTime || '--:--'}-${sh.endTime || '--:--'} | Norm:${formatMinutesToHHMM(c.regularMinutes)} Ext:${formatMinutesToHHMM(c.overtimeMinutes)} Not:${formatMinutesToHHMM(c.nightMinutes)} | ${formatPdfNumber(c.totalPay)}${noteClean ? ` [${noteClean.slice(0, 22)}]` : ''}`
+            );
+          });
+          detailedShiftLines.push('');
+        }
+      });
+
+      if (detailedShiftLines.length === 0) {
+        detailedShiftLines.push('  (Nenhum turno registrado neste ano)');
+      }
+
       const rawCutoff = Number(state.settings.cutoffDay || 1);
       const cutoffDesc = (rawCutoff >= 2 && rawCutoff <= 28) ? `Todo dia ${rawCutoff} (dia ${rawCutoff + 1} ant. ate dia ${rawCutoff})` : 'Mes Calendario (dia 1 ao fim do mes)';
 
-      const shiftLines = [];
-      if (s.shifts.length === 0) {
-        shiftLines.push('  (Nenhum turno registrado neste mes)');
-      } else {
-        [...s.shifts].sort((a, b) => a.date.localeCompare(b.date)).forEach((sh) => {
-          const c = calculateShiftMetrics(sh);
-          const typeLabel = (SHIFT_TYPES[sh.shiftType] && SHIFT_TYPES[sh.shiftType].label) || sh.shiftType || 'DAY';
-          const noteClean = (sh.note || '').replace(/\s+/g, ' ').trim();
-          shiftLines.push(`${sh.date} | ${typeLabel.slice(0, 14).padEnd(14, ' ')} | ${sh.startTime || '--:--'}-${sh.endTime || '--:--'} | Norm:${formatMinutesToHHMM(c.regularMinutes)} Ext:${formatMinutesToHHMM(c.overtimeMinutes)} Not:${formatMinutesToHHMM(c.nightMinutes)} | ${formatPdfNumber(c.totalPay)}${noteClean ? ` [${noteClean.slice(0, 18)}]` : ''}`);
-        });
-      }
-
       const pdfBytes = generateSimplePDFBytes([
-        `KojinFlow JP - Relatorio Mensal de Horas (${m.name} ${state.year})`,
-        `Periodo: ${s.period.label} | Gerado em: ${new Date().toLocaleDateString('pt-BR')} | Fechamento: ${cutoffDesc}`,
+        `KojinFlow JP - Relatorio Anual de Horas ${state.year}`,
+        `Gerado em: ${new Date().toLocaleDateString('pt-BR')} | Fechamento: ${cutoffDesc}`,
         `Base: ${formatPdfNumber(state.settings.baseRate)}/h | Jornada: ${state.settings.regularHoursPerDay}h | Extra: +${state.settings.overtimePct}% | Noturno: +${state.settings.nightPct}%`,
         '==============================================================================',
-        `Dias Trabalhados no Mes:      ${s.workedDays} dia(s)`,
-        `Horas Normais (Teiji):        ${formatMinutesToHHMM(s.regularMinutes)}`,
-        `Horas Extras (Zangyo):        ${formatMinutesToHHMM(s.overtimeMinutes)}`,
-        `Horas Noturnas (Shinya):      ${formatMinutesToHHMM(s.nightMinutes)}`,
-        `Total de Horas no Mes:        ${formatMinutesToHHMM(s.totalMinutes)}`,
-        `Estimativa Bruta do Mes:      ${formatPdfNumber(s.totalPay)}`,
+        `Dias Trabalhados no Ano:      ${totalDays} dia(s)`,
+        `Horas Normais (Teiji):        ${formatMinutesToHHMM(totalRegMins)}`,
+        `Horas Extras (Zangyo):        ${formatMinutesToHHMM(totalOtMins)}`,
+        `Horas Noturnas (Shinya):      ${formatMinutesToHHMM(totalNightMins)}`,
+        `Total Geral de Horas:         ${formatMinutesToHHMM(totalMinutes)}`,
+        `Estimativa Bruta Anual:       ${formatPdfNumber(totalYearPay)}`,
         '==============================================================================',
         '',
-        'DETALHAMENTO DIARIO DE TURNOS:',
+        '1. RESUMO MENSAL CONSOLIDADO (JANEIRO A DEZEMBRO):',
         '------------------------------------------------------------------------------',
-        ...shiftLines
+        ...monthSummaryLines,
+        '==============================================================================',
+        '',
+        '2. DETALHAMENTO DIARIO DE TURNOS REGISTRADOS:',
+        '------------------------------------------------------------------------------',
+        ...detailedShiftLines
       ]);
 
       const blob = new Blob([pdfBytes], { type: 'application/pdf' });
-      const fileName = `KojinFlow_Horas_${state.year}_${String(m.idx + 1).padStart(2, '0')}_${m.short}.pdf`;
+      const fileName = `KojinFlow_Horas_Relatorio_${state.year}.pdf`;
       if (typeof window.showSaveFilePicker === 'function') {
         try {
           const handle = await window.showSaveFilePicker({ suggestedName: fileName, startIn: 'documents', types: [{ description: 'Documento PDF', accept: { 'application/pdf': ['.pdf'] } }] });
           const writable = await handle.createWritable();
           await writable.write(blob); await writable.close();
-          showToast(`PDF do mês salvo em Documentos: ${handle.name || fileName}`);
+          showToast(`PDF anual salvo em Documentos: ${handle.name || fileName}`);
           return;
         } catch (err) { if (err && err.name === 'AbortError') return; }
       }
       const url = URL.createObjectURL(blob); const a = document.createElement('a');
       a.href = url; a.download = fileName; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast(`PDF salvo: ${fileName}`);
+      showToast(`PDF anual salvo: ${fileName}`);
     }
     function triggerImportJSON() { const input = document.getElementById('jsonBackupFileInput'); if (input) { input.value = ''; input.click(); } }
     function handleImportJSONFile(event) {
