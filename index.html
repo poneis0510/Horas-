@@ -178,10 +178,8 @@
           <h3 class="font-bold text-zinc-100 text-sm">Ações, Arquivo em Documentos & Backup JSON</h3>
           <span id="docFileStatusBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-zinc-900 text-zinc-300 border border-zinc-800">Cache local ativo</span>
         </div>
-        <p id="docFilePathHint" class="text-xs text-zinc-400 mt-0.5 pl-6">Vincule um arquivo em Documentos (ex: KojinFlow_Horas.json) ou exporte/importe backup JSON.</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <button type="button" onclick="openShiftModal()" class="bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs px-3.5 py-2 rounded-xl shadow transition cursor-pointer">+ Registrar Turno / Ponto</button>
         <button type="button" onclick="openSettingsModal()" class="bg-zinc-900 hover:bg-zinc-800 text-amber-300 border border-zinc-700 font-bold text-xs px-3.5 py-2 rounded-xl transition cursor-pointer">⚙️ Configurar Salário / Regras</button>
         <button type="button" onclick="pickOrCreateDocumentsFile()" class="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/40 font-bold text-xs px-3 py-2 rounded-xl transition cursor-pointer">📁 Vincular / Salvar em Documentos</button>
         <button type="button" onclick="openDocumentsFile()" class="bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-bold text-xs px-3 py-2 rounded-xl border border-zinc-800 transition cursor-pointer">📂 Abrir Arquivo</button>
@@ -1070,21 +1068,18 @@
       reader.readAsText(file);
     }
     function updateFileStatusUI(customNote = null) {
-      const badge = document.getElementById('docFileStatusBadge'), hint = document.getElementById('docFilePathHint');
-      if (!badge || !hint) return;
+      const badge = document.getElementById('docFileStatusBadge');
+      if (!badge) return;
       if (docFileHandle) {
         const name = docFileName || docFileHandle.name || 'KojinFlow_Horas.json';
         badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35';
         badge.textContent = `Arquivo vinculado: ${name}`;
-        hint.textContent = customNote ? `${customNote} • Alterações também ficam em cache local e sincronizam ao salvar.` : `Sincronização configurada com "${name}" na pasta escolhida. Use Exportar/Importar JSON para cópias extras.`;
       } else if (supportsFileSystemAccess()) {
         badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-zinc-900 text-zinc-300 border border-zinc-800';
         badge.textContent = 'Cache local ativo';
-        hint.textContent = customNote || 'Clique em "Vincular / Salvar em Documentos" para salvar diretamente na pasta Documentos ou use Exportar/Importar JSON.';
       } else {
         badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/35';
         badge.textContent = 'Use Exportar / Importar JSON';
-        hint.textContent = customNote || 'Este navegador não suporta gravação direta em pasta. Use "Exportar JSON" para salvar e "Importar JSON" para carregar.';
       }
     }
     async function initLinkedDocumentFile() {
