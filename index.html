@@ -747,10 +747,8 @@
       document.getElementById('annualTotalPay').textContent = formatJPY(totalYearPay);
     }
     function getDefaultDateForActiveMonth() {
-      const mIdx = typeof state.activeTab === 'number' ? state.activeTab : 11;
-      const period = getMonthPeriodRange(mIdx, state.year);
-      const todayISO = toLocalISODate(new Date());
-      return (todayISO >= period.startISO && todayISO <= period.endISO) ? todayISO : period.startISO;
+      // Sempre usar a data de hoje ao registrar um novo ponto para evitar erros após o fechamento (締め日)
+      return toLocalISODate(new Date());
     }
     function setShiftType(type) {
       document.getElementById('shiftTypeInput').value = type;
@@ -847,7 +845,15 @@
       persistStore();
       closeShiftModal();
       const resolved = resolveBillingMonthForDate(date);
-      if (resolved.year === state.year && state.activeTab !== 'ANNUAL') state.activeTab = resolved.monthIdx;
+      if (state.activeTab !== 'ANNUAL') {
+        if (resolved.year !== state.year) {
+          state.year = resolved.year;
+          const yearSel = document.getElementById('yearSelect');
+          if (yearSel) yearSel.value = String(state.year);
+          ensureYearExists(state.year);
+        }
+        state.activeTab = resolved.monthIdx;
+      }
       renderAll();
     }
     function deleteShift(id) {
