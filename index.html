@@ -73,6 +73,10 @@
           </div>
         </div>
         <div class="flex items-center gap-2">
+          <!-- Badge de status da sincronização Firebase -->
+          <span id="firebaseStatusBadge" class="text-[11px] font-medium px-2.5 py-1 rounded-full border border-amber-500/30 bg-amber-950/60 text-amber-300 whitespace-nowrap shrink-0">
+            Conectando...
+          </span>
           <select id="yearSelect" onchange="changeYear(this.value)" class="bg-zinc-950 border border-zinc-800 text-zinc-100 text-xs sm:text-sm font-bold rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500 cursor-pointer"></select>
           <button type="button" onclick="openShiftModal()" class="bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-black font-extrabold text-xs sm:text-sm px-3.5 py-2 rounded-xl shadow-lg shadow-emerald-500/20 flex items-center gap-1.5 transition cursor-pointer">
             <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -354,6 +358,25 @@
     };
     let state = { year: 2026, activeTab: 11, settings: { ...DEFAULT_SETTINGS }, data: {} };
 
+    // Hook para sincronização Firebase (conectado pelo módulo ES abaixo)
+    window.__firebaseSync = {
+      online: false,
+      pushAll: null
+    };
+
+    function setFirebaseBadge(online) {
+      window.__firebaseSync.online = online;
+      const el = document.getElementById('firebaseStatusBadge');
+      if (!el) return;
+      if (online) {
+        el.textContent = 'Online • Sincronizado';
+        el.className = 'text-[11px] font-medium px-2.5 py-1 rounded-full border border-emerald-500/30 bg-emerald-950/60 text-emerald-400 whitespace-nowrap shrink-0';
+      } else {
+        el.textContent = 'Offline • Local';
+        el.className = 'text-[11px] font-medium px-2.5 py-1 rounded-full border border-amber-500/30 bg-amber-950/60 text-amber-300 whitespace-nowrap shrink-0';
+      }
+    }
+
     function formatJPY(val) {
       const num = Number(val || 0);
       return '¥' + Math.round(num).toLocaleString('ja-JP');
@@ -426,10 +449,13 @@
       if (!state.data[year]) state.data[year] = { shifts: [] };
       if (!Array.isArray(state.data[year].shifts)) state.data[year].shifts = [];
     }
-    function persistStore(skipDocSync = false) {
+    function persistStore(skipDocSync = false, skipFirebaseSync = false) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ settings: state.settings, data: state.data }));
       } catch (e) { showToast('Erro ao salvar no navegador', 'error'); }
+      if (!skipFirebaseSync && typeof window.__firebaseSync.pushAll === 'function') {
+        window.__firebaseSync.pushAll({ settings: state.settings, data: state.data });
+      }
       if (!skipDocSync && typeof docFileHandle !== 'undefined' && docFileHandle && typeof writeStateToLinkedFile === 'function') {
         writeStateToLinkedFile(false);
       }
@@ -1141,6 +1167,70 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => { initFirstOpenSplash(); populateYears(); initStore(); renderAll(); initLinkedDocumentFile(); });
+  </script>
+
+  <!-- Sincronização Online em Tempo Real via Firebase Realtime Database -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getDatabase,
+      ref,
+      onValue,
+      set
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      databaseURL: "https://revezamento-a6083-default-rtdb.firebaseio.com/"
+    };
+
+    const FB_PATH = "kojinflow/hours";
+    let db = null;
+    let ignoreNextRemote = false;
+
+    try {
+      const app = initializeApp(firebaseConfig);
+      db = getDatabase(app);
+
+      onValue(ref(db, ".info/connected"), (snap) => {
+        setFirebaseBadge(snap.val() === true);
+      });
+
+      // Escuta atualizações em tempo real vindas do Firebase
+      onValue(ref(db, FB_PATH), (snap) => {
+        if (ignoreNextRemote) {
+          ignoreNextRemote = false;
+          return;
+        }
+        const remote = snap.val();
+        if (remote && typeof remote === "object") {
+          if (remote.settings && typeof remote.settings === "object") {
+            state.settings = { ...DEFAULT_SETTINGS, ...remote.settings };
+          }
+          if (remote.data && typeof remote.data === "object") {
+            state.data = remote.data;
+          }
+          ensureYearExists(state.year);
+          persistStore(true, true);
+          if (typeof updateShiftPresetLabels === "function") updateShiftPresetLabels();
+          if (typeof renderAll === "function") renderAll();
+        }
+      });
+
+      // Função usada por persistStore() sempre que um turno ou regra for salva/excluída
+      window.__firebaseSync.pushAll = async (payload) => {
+        if (!db) return;
+        try {
+          ignoreNextRemote = true;
+          await set(ref(db, FB_PATH), payload);
+        } catch (e) {
+          ignoreNextRemote = false;
+          console.warn("Erro ao sincronizar KojinFlow Horas no Firebase:", e);
+        }
+      };
+    } catch (e) {
+      console.warn("Firebase indisponível, usando localStorage:", e);
+      setFirebaseBadge(false);
+    }
   </script>
 </body>
 </html>
